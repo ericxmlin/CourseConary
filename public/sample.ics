@@ -1,0 +1,12 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Course Canary//Example Calendar//EN
+BEGIN:VEVENT
+UID:cs101-lab3@example.edu
+DTSTAMP:20261201T120000Z
+DTSTART;TZID=America/New_York:20261225T180000
+SUMMARY:[CS 101] Lab 3
+URL:https://example.edu/cs101/lab3
+DESCRIPTION:Fictional assignment for testing calendar imports.
+END:VEVENT
+END:VCALENDAR
