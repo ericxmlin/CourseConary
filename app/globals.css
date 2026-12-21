@@ -381,8 +381,9 @@ header p {
   padding-left: 18px;
 }
 .demoBar {
-  margin: -14px 0 14px;
-  gap: 14px;
+  margin: -12px 0 12px;
+  gap: 0 16px;
+  flex-wrap: wrap;
 }
 .demoBar b {
   font-size: 12px;
@@ -392,6 +393,7 @@ header p {
   color: var(--ink);
 }
 .demoBar button {
+  min-height: 34px;
   font-size: 13px;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -412,7 +414,7 @@ header p {
   content: '';
   position: absolute;
   inset: 0;
-  background: url(/campus.svg) no-repeat right bottom;
+  background: var(--campus) no-repeat right bottom;
   background-size: auto 100%;
   z-index: -1;
 }
@@ -1212,7 +1214,7 @@ blockquote {
     max-width: 210px;
   }
   .hero:before {
-    background-image: url(/campus.svg);
+    background-image: var(--campus);
     background-size: auto 80%;
     background-position: right bottom;
     mask-image: linear-gradient(90deg, transparent 30%, black 64%);
@@ -1479,5 +1481,49 @@ blockquote {
   }
   .welcome .mascot {
     width: 34%;
+  }
+}
+
+.tour button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 10px;
+  font-size: 14px;
+  color: var(--muted);
+  border-radius: 12px;
+}
+.tour button:hover {
+  background: var(--subtle);
+}
+.tour button span {
+  flex: 1;
+}
+.tour button b {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.tour button svg:first-child {
+  padding: 9px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+}
+@media (max-width: 520px) {
+  .demoBar {
+    gap: 0 10px;
+  }
+  .demoBar button {
+    font-size: 12px;
+  }
+  .tour button {
+    padding: 12px 0;
+    gap: 10px;
   }
 }

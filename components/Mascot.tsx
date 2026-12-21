@@ -1,3 +1,4 @@
+import { basePath } from '../lib/site'
 import Image from 'next/image'
 
 export const art = {
@@ -19,7 +20,7 @@ export default function Mascot({ activity }: { activity: Activity }) {
         width={448}
         height={420}
         alt=""
-        src={'/mascots/' + art[activity] + '.png'}
+        src={basePath + '/mascots/' + art[activity] + '.png'}
       />
     </span>
   )

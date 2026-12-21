@@ -14,7 +14,8 @@ import {
 } from 'lucide-react'
 import { DateTime } from 'luxon'
 import { connect } from '../lib/storage'
-import { demo } from '../lib/demo'
+import { withDemo, withoutDemo } from '../lib/demo'
+import DemoGuide from '../components/DemoGuide'
 import { formatDue, reminders, groupOf, reminderLead } from '../lib/time'
 import type { Data, Task } from '../lib/types'
 import { RegisterWorker } from '../components/Install'
@@ -47,6 +48,8 @@ type Popup =
   | 'Delete task'
   | 'Delete course'
   | 'Clear demo'
+  | 'Reset demo'
+  | 'Quick tour'
 
 export default function Home() {
   const [state, set] = useState<Awaited<ReturnType<typeof connect>>>()
@@ -85,7 +88,7 @@ function Planner({ initial, persist }: { initial: Data; persist: (data: Data) =>
   const [page, setPage] = useState<Screen>('Today')
   const [popup, modal] = useState<Popup>()
   const [course, filter] = useState('')
-  const [date, jump] = useState<string>()
+  const [agenda, jump] = useState<{ date?: string; revision: number }>({ revision: 0 })
   const [id, select] = useState('')
   const [error, fail] = useState('')
   const [celebrating, celebrate] = useState(false)
@@ -101,7 +104,8 @@ function Planner({ initial, persist }: { initial: Data; persist: (data: Data) =>
   const keys = alerts.map((t) => [t.id, t.due, reminderLead(t, data.leads, now)].join('/'))
   if (data.changes[0]) keys.push(data.changes[0].at)
   const unread = keys.some((k) => !seen.includes(k))
-  const hidden = !!popup && ['Import', 'Reminders', 'Add course', 'Edit course'].includes(popup)
+  const hidden =
+    !!popup && ['Import', 'Reminders', 'Add course', 'Edit course', 'Quick tour'].includes(popup)
   const selector = <Filter course={course} courses={data.courses} set={filter} />
 
   useEffect(() => {
@@ -120,7 +124,7 @@ function Planner({ initial, persist }: { initial: Data; persist: (data: Data) =>
   }, [celebrating])
 
   function navigate(screen: Screen, courseId = '', day?: string) {
-    jump(day)
+    jump((previous) => ({ date: day, revision: previous.revision + 1 }))
     filter(courseId)
     setPage(screen)
     celebrate(false)
@@ -189,34 +193,13 @@ function Planner({ initial, persist }: { initial: Data; persist: (data: Data) =>
   }
   function demoAction() {
     if (hasDemo) return modal('Clear demo')
-    const sample = demo(Date.now())
-    save(
-      {
-        ...data,
-        started: true,
-        courses: [...data.courses, ...sample.courses],
-        tasks: [...data.tasks, ...sample.tasks],
-        changes: [...sample.changes, ...data.changes],
-      },
-      () => navigate('Today'),
-    )
+    updateDemo(true)
   }
-  function clearDemo() {
-    const courses = data.courses.filter((c) => !c.demo)
-    const tasks = data.tasks.filter((t) => !t.demo)
-    save(
-      {
-        ...data,
-        started: !!courses.length,
-        courses,
-        tasks,
-        changes: data.changes.filter((c) => tasks.some((t) => t.id === c.taskId)),
-      },
-      () => {
-        close()
-        navigate('Today')
-      },
-    )
+  function updateDemo(enabled: boolean) {
+    save(enabled ? withDemo(data, Date.now()) : withoutDemo(data), () => {
+      close()
+      navigate('Today')
+    })
   }
   function open(t: Task) {
     select(t.id)
@@ -327,7 +310,10 @@ function Planner({ initial, persist }: { initial: Data; persist: (data: Data) =>
         )}
         {hasDemo && (
           <div className="demoBar">
-            <b>Demo data</b> <button onClick={demoAction}>Clear demo</button>
+            <b>Demo data</b>
+            <button onClick={() => modal('Quick tour')}>Quick tour</button>
+            <button onClick={() => modal('Reset demo')}>Reset demo</button>
+            <button onClick={demoAction}>Clear demo</button>
           </div>
         )}
         {welcome ? (
@@ -352,7 +338,12 @@ function Planner({ initial, persist }: { initial: Data; persist: (data: Data) =>
               <h3>Schedule</h3>
               {selector}
             </div>
-            <Calendar {...{ tasks, now, open }} courses={data.courses} initialDate={date} />
+            <Calendar
+              key={agenda.revision}
+              {...{ tasks, now, open }}
+              courses={data.courses}
+              initialDate={agenda.date}
+            />
           </>
         )}
         {page === 'Courses' && (
@@ -432,15 +423,31 @@ function Planner({ initial, persist }: { initial: Data; persist: (data: Data) =>
               </div>
             </div>
           )}
-          {popup === 'Clear demo' && (
+          {popup === 'Quick tour' && (
+            <DemoGuide
+              tasks={data.tasks}
+              open={open}
+              changes={showAlerts}
+              calendar={(day) => {
+                close()
+                navigate('Calendar', '', day)
+              }}
+            />
+          )}
+          {(popup === 'Clear demo' || popup === 'Reset demo') && (
             <div className="stack">
-              <p>Remove fictional courses, tasks, and their changes? Your own records will stay here.</p>
+              <p>
+                {popup === 'Clear demo'
+                  ? 'Remove fictional courses, tasks, and their changes?'
+                  : 'Restore the sample week from today? Edits to sample tasks and courses will be lost.'}{' '}
+                Your own records will stay here.
+              </p>
               <div className="actions">
                 <button className="secondary" onClick={close}>
                   Cancel
                 </button>
-                <button className="danger" onClick={clearDemo}>
-                  Clear demo
+                <button className="danger" onClick={() => updateDemo(popup === 'Reset demo')}>
+                  {popup}
                 </button>
               </div>
             </div>

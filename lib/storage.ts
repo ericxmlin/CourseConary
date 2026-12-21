@@ -1,4 +1,6 @@
 import { openDB, type DBSchema } from 'idb'
+import { isDemoBuild } from './site'
+import { withDemo } from './demo'
 import type { Data } from './types'
 
 interface PlannerDB extends DBSchema {
@@ -17,12 +19,20 @@ const initial: Data = {
 // Commit a review batch (courses, tasks and history) as one transaction.
 // Reject stale tabs rather than silently overwriting a newer change.
 export async function connect() {
-  const db = await openDB<PlannerDB>('course-canary', 1, {
+  const name = isDemoBuild ? 'course-canary-pages' : 'course-canary'
+  const db = await openDB<PlannerDB>(name, 1, {
     upgrade(db) {
       db.createObjectStore('planner')
     },
   })
-  const state = await db.get('planner', 'local')
+  // Seed exactly once. A stored empty planner means the visitor cleared the example.
+  const tx = db.transaction('planner', 'readwrite')
+  let state = await tx.store.get('local')
+  if (!state && isDemoBuild) {
+    state = { data: withDemo(initial, Date.now()), version: 1 }
+    await tx.store.add(state, 'local')
+  }
+  await tx.done
   let version = state?.version ?? 0
   return {
     data: state?.data ?? initial,

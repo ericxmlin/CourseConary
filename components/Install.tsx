@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useSyncExternalStore } from 'react'
+import { basePath } from '../lib/site'
 
 interface InstallPrompt extends Event {
   prompt(): Promise<unknown>
@@ -45,9 +46,11 @@ export function RegisterWorker() {
     }
     window.addEventListener('beforeinstallprompt', offer)
     window.addEventListener('appinstalled', onInstalled)
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      console.warn('Course Canary could not enable offline access.')
-    })
+    navigator.serviceWorker
+      .register(`${basePath}/sw.js`, { scope: `${basePath}/` })
+      .catch(() => {
+        console.warn('Course Canary could not enable offline access.')
+      })
     return () => {
       window.removeEventListener('beforeinstallprompt', offer)
       window.removeEventListener('appinstalled', onInstalled)

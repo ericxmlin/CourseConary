@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { basePath } from '../lib/site'
 import { Download, FileText, CalendarPlus } from 'lucide-react'
 import { parseCalendar, parseAnnouncement, type Candidate } from '../lib/imports'
 import type { Data } from '../lib/types'
@@ -108,7 +109,7 @@ export default function ImportFlow({
             Calendar file (.ics)
             <input required type="file" name="ics" accept=".ics,text/calendar" />
           </label>
-          <a download href="/sample.ics" className="link">
+          <a download href={basePath + '/sample.ics'} className="link">
             <Download size={16} /> Download sample calendar
           </a>
           <label>

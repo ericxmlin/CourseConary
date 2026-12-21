@@ -1,12 +1,15 @@
-const cacheName = 'course-canary-shell-v1'
+// GitHub Pages projects share an origin and Cache Storage. Use only our scope.
+const root = new URL(self.registration.scope).pathname
+const nextStatic = `${root}_next/static/`
+const cacheName = `course-canary-shell-v1${root}`
 const assets = new Set([
-  '/manifest.webmanifest',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/sample.ics',
-  '/campus.svg',
+  `${root}manifest.webmanifest`,
+  `${root}icon-192.png`,
+  `${root}icon-512.png`,
+  `${root}sample.ics`,
+  `${root}campus.svg`,
   ...['campus', 'planner', 'help', 'focus', 'reminder', 'celebration'].map(
-    (name) => `/mascots/${name}.png`,
+    (name) => `${root}mascots/${name}.png`,
   ),
 ])
 
@@ -23,11 +26,13 @@ async function saveShell(response, refresh = false) {
   const cache = await caches.open(cacheName)
   const html = await response.clone().text()
   // Static filenames change when Next publishes a new build.
-  const cached = await cache.match('/')
+  const cached = await cache.match(root)
   if (!refresh && cached && (await cached.text()) === html) return
   const files = new Set(assets)
-  for (const [, url] of html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)) {
-    files.add(url)
+  for (const [, src] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    if (!src.startsWith(nextStatic)) continue
+    const url = new URL(src, self.location.origin)
+    if (url.pathname.startsWith(nextStatic) && !url.search) files.add(url.pathname)
   }
   if (files.size === assets.size) throw new Error('Missing Next.js resources')
   await cache.addAll([...files])
@@ -37,7 +42,7 @@ async function saveShell(response, refresh = false) {
     const css = await (await cache.match(path)).text()
     for (const [, src] of css.matchAll(/url\(["']?([^"')]+\.woff2?)["']?\)/g)) {
       const url = new URL(src, new URL(path, self.location.origin))
-      if (url.origin === self.location.origin && url.pathname.startsWith('/_next/static/')) {
+      if (url.origin === self.location.origin && url.pathname.startsWith(nextStatic)) {
         files.add(url.pathname)
       }
     }
@@ -45,10 +50,10 @@ async function saveShell(response, refresh = false) {
   await cache.addAll([...files].filter((path) => /\.woff2?$/.test(path)))
 
   // Never replace the last working entry point with a partially cached build.
-  await cache.put('/', response)
+  await cache.put(root, response)
   for (const request of await cache.keys()) {
     const { pathname, search } = new URL(request.url)
-    if (pathname.startsWith('/_next/static/') && !files.has(pathname + search)) {
+    if (pathname.startsWith(nextStatic) && !files.has(pathname + search)) {
       await cache.delete(request)
     }
   }
@@ -56,7 +61,7 @@ async function saveShell(response, refresh = false) {
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    fetch('/', { cache: 'no-cache' })
+    fetch(root, { cache: 'no-cache' })
       .then((page) => saveShell(page, true))
       .then(() => self.skipWaiting()),
   )
@@ -71,7 +76,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.search) return
 
-  if (request.mode === 'navigate' && url.pathname === '/') {
+  if (request.mode === 'navigate' && url.pathname === root) {
     const live = fetch(request)
     event.waitUntil(
       live
@@ -83,10 +88,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       live.catch(async () => {
         const cache = await caches.open(cacheName)
-        return (await cache.match('/')) || Response.error()
+        return (await cache.match(root)) || Response.error()
       }),
     )
-  } else if (url.pathname.startsWith('/_next/static/') || assets.has(url.pathname)) {
+  } else if (url.pathname.startsWith(nextStatic) || assets.has(url.pathname)) {
     event.respondWith(
       caches.open(cacheName).then(async (cache) => (await cache.match(request)) || fetch(request)),
     )

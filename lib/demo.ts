@@ -82,3 +82,29 @@ export function demo(now: number): Pick<Data, 'tasks' | 'courses' | 'changes'> {
     changes: [{ taskId: project.id, before: at(2, 18), after: project.due, at: time.toISO()! }],
   }
 }
+
+/** Remove only fictional records, including their change history. */
+export function withoutDemo(data: Data): Data {
+  const courses = data.courses.filter((c) => !c.demo)
+  const tasks = data.tasks.filter((t) => !t.demo)
+  const retained = new Set(tasks.map((t) => t.id))
+  return {
+    ...data,
+    started: courses.length > 0,
+    courses,
+    tasks,
+    changes: data.changes.filter((c) => retained.has(c.taskId)),
+  }
+}
+
+export function withDemo(data: Data, now: number): Data {
+  const own = withoutDemo(data)
+  const sample = demo(now)
+  return {
+    ...own,
+    started: true,
+    courses: [...own.courses, ...sample.courses],
+    tasks: [...own.tasks, ...sample.tasks],
+    changes: [...sample.changes, ...own.changes],
+  }
+}
