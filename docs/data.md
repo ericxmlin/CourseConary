@@ -4,11 +4,11 @@
 
 ## IndexedDB
 
-[lib/storage.ts](../lib/storage.ts) 使用 `idb` 打开数据库 `course-canary`，结构版本为 `1`。对象仓库 `planner` 用固定键 `local` 存储一份 `{ data: Data, version: number }`。其中 `version` 是该份数据的写入版本，与数据库结构版本独立。
+[lib/storage.ts](../lib/storage.ts) 使用 `idb` 打开 IndexedDB。本地应用选择 `course-canary`，GitHub Pages 演示选择 `course-canary-pages`，结构版本均为 `1`。对象仓库 `planner` 用固定键 `local` 存储一份 `{ data: Data, version: number }`。其中 `version` 是该份数据的写入版本，与数据库结构版本独立。
 
 | 模块调用 | 行为 |
 | --- | --- |
-| `await connect()` | 返回初始快照 `data`、异步写入函数 `save` 和释放连接的 `close`。首次创建时使用空列表、系统主题和默认提醒。 |
+| `await connect()` | 返回初始快照 `data`、异步写入函数 `save` 和释放连接的 `close`。两个版本都默认跟随系统主题，并提前一天和一小时提醒。本地应用从空列表开始，在线演示仅在首次创建记录时写入示例周。 |
 | `await save(next)` | 在一次读写事务中校验版本并写入整份数据。其他标签页已写入时拒绝覆盖，重新加载后再操作。 |
 | `close()` | 关闭当前数据库连接。 |
 
@@ -45,4 +45,10 @@
 - `dayOf(due)`、`clock(due)`、`formatDue(due)` 和 `remaining(due, now)` 分别返回本地日期、时间、完整显示文本和剩余时长。`compareTasks(a, b)` 将待定时间排在当天明确时刻之后。
 - `groupOf(due, now)` 返回 Overdue、Today、Tomorrow、Upcoming 或 Later。Upcoming 覆盖本地日期后第 2 至 7 天。仅有日期时到次日才算逾期。列表另将已完成任务归入 Completed。
 - `reminderLead(task, leads, now)` 返回已触发的最小提前量或 `undefined`。`reminders(tasks, leads, now)` 依当前时间和最新截止时间筛选、去重并排序。不会排入后台通知队列。
-- [lib/demo.ts](../lib/demo.ts) 的 `demo(now)` 生成标记为虚构的课程、任务及改期记录。演示共用同一浏览器快照，独立标记用于过滤、隔离导入和清除。
+- [lib/demo.ts](../lib/demo.ts) 的 `demo(now)` 生成标记为虚构的课程、任务及改期记录。同一应用内，示例和个人记录共用一个快照。演示记录带有 `demo` 标记，不参与导入匹配。
+- `withoutDemo(data)` 移除示例及相关历史，保留个人记录和偏好。清空后仍然保留 `local` 键，重新加载不会再次添加示例。
+- `withDemo(data, now)` 先保留个人数据，再追加新一周的课程、任务和改期历史。首次试用和重置使用相同逻辑。
+
+## 静态演示的资源范围
+
+[构建脚本](../scripts/build-demo.mjs) 通过 `NEXT_PUBLIC_DEMO_PATH` 设置项目路径 `/CourseConary`。Service Worker 根据自己的注册范围定位首页、脚本、字体、图标和示例文件，只更新对应前缀下的缓存。浏览器按来源共享存储权限，路径和数据库名称用于避免同名数据冲突，无法在同源项目间提供安全隔离。
