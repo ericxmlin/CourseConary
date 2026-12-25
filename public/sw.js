@@ -35,7 +35,10 @@ async function saveShell(response, refresh = false) {
     if (url.pathname.startsWith(nextStatic) && !url.search) files.add(url.pathname)
   }
   if (files.size === assets.size) throw new Error('Missing Next.js resources')
-  await cache.addAll([...files])
+  // Public images keep the same names across releases. Revalidate them on upgrade.
+  await cache.addAll(
+    [...files].map((path) => (assets.has(path) ? new Request(path, { cache: 'reload' }) : path)),
+  )
 
   // Next emits local fonts as URLs in compiled CSS.
   for (const path of [...files].filter((path) => path.endsWith('.css'))) {
