@@ -1,3 +1,4 @@
+import { gradescopeLink, isPrivateUrl } from '../lib/course'
 import { useState, type FormEvent } from 'react'
 import { DateTime } from 'luxon'
 import { AlertCircle, ArrowRight, MapPin } from 'lucide-react'
@@ -15,9 +16,19 @@ interface Props {
   save: (next: Data) => void
   cancel: () => void
   last?: boolean
+  gradescope?: boolean
 }
 
-export default function Editor({ data, task, candidate, defaultCourse, save, cancel, last }: Props) {
+export default function Editor({
+  data,
+  task,
+  candidate,
+  defaultCourse,
+  save,
+  cancel,
+  last,
+  gradescope,
+}: Props) {
   const incoming = candidate?.task
   const item = incoming ?? task
   const courses = data.courses.filter((c) => !!c.demo === !!item?.demo)
@@ -36,7 +47,9 @@ export default function Editor({ data, task, candidate, defaultCourse, save, can
   const [kind, setKind] = useState<Kind>(exact?.kind ?? item?.kind ?? 'Assignment')
   const [error, setError] = useState('')
   const exam = kind === 'Midterm' || kind === 'Final'
-  const original = item?.sources ?? [{ type: 'Manual', name: 'Manual' } as Source]
+  const original = item?.sources ?? [
+    { type: 'Manual', name: gradescope ? 'Gradescope · Manual' : 'Manual' } as Source,
+  ]
   const local = localField(item?.due)
   const [date, time] = local.split('T')
   const endTime = item?.end || prior?.end
@@ -53,7 +66,8 @@ export default function Editor({ data, task, candidate, defaultCourse, save, can
       const end = get('end') ? toInstant(get('end'), endTime) : undefined
       const late = get('late') ? toInstant(get('late'), cutoff) : undefined
       if ((end || late) && !get('time')) throw new Error('Enter a start or due time first.')
-      if (end && Date.parse(end) <= Date.parse(due)) throw new Error('The end must be after the start.')
+      if (end && Date.parse(end) <= Date.parse(due))
+        throw new Error('The end must be after the start.')
       if (late && Date.parse(late) <= Date.parse(due))
         throw new Error('The late cutoff must be after the regular deadline.')
       const sources = original.map((s, i) => {
@@ -61,13 +75,27 @@ export default function Editor({ data, task, candidate, defaultCourse, save, can
           submissionUrl = get('submission' + i)
         if ((url && !webLink(url)) || (submissionUrl && !webLink(submissionUrl)))
           throw new Error('Use a full http or https link without embedded credentials.')
-        return { ...s, url: url || undefined, submissionUrl: submissionUrl || undefined }
+        if (isPrivateUrl(url) || isPrivateUrl(submissionUrl))
+          throw new Error('Keep subscription URLs and credentials out of task links.')
+        if (gradescope && submissionUrl && !gradescopeLink(submissionUrl))
+          throw new Error('Enter an HTTPS Gradescope submission link or leave it blank.')
+        return {
+          ...s,
+          name:
+            s.type === 'Manual' && gradescopeLink(submissionUrl) ? 'Gradescope · Manual' : s.name,
+          url: url || undefined,
+          submissionUrl: submissionUrl || undefined,
+        }
       })
       const location = get('location')
       if (location.includes('://') && !webLink(location))
         throw new Error('Use a room or a valid meeting link.')
       const added = course === 'new' ? readCourse(f, data.courses) : undefined
-      const next = { ...data, started: true, courses: added ? [...data.courses, added] : data.courses }
+      const next = {
+        ...data,
+        started: true,
+        courses: added ? [...data.courses, added] : data.courses,
+      }
       const result: Task = {
         done: false,
         confirmed: false,
@@ -90,6 +118,12 @@ export default function Editor({ data, task, candidate, defaultCourse, save, can
   }
   return (
     <form onSubmit={submit} className="stack">
+      {gradescope && (
+        <div className="inset">
+          Manual Gradescope entry. Copy the assignment link into Submission URL. Check any
+          individual extension and late cutoff on Gradescope.
+        </div>
+      )}
       {candidate && (
         <div className="review">
           <strong>
@@ -191,7 +225,7 @@ export default function Editor({ data, task, candidate, defaultCourse, save, can
           {exam || kind === 'Quiz' ? 'Start' : 'Due'} date
           <input
             name="date"
-            required
+            required={!task || !!task.due}
             type="date"
             defaultValue={date || (item ? '' : DateTime.now().toISODate()!)}
           />
@@ -230,7 +264,11 @@ export default function Editor({ data, task, candidate, defaultCourse, save, can
         <span>
           <MapPin size={15} /> Room or meeting link
         </span>
-        <input key={'room' + merge} name="location" defaultValue={item?.location || prior?.location} />
+        <input
+          key={'room' + merge}
+          name="location"
+          defaultValue={item?.location || prior?.location}
+        />
       </label>
       {original.map((s, i) => (
         <div className="fields" key={i}>
@@ -263,7 +301,13 @@ export default function Editor({ data, task, candidate, defaultCourse, save, can
           {candidate ? 'Skip' : 'Cancel'}
         </button>
         <button className="primary">
-          {candidate ? (last ? 'Confirm import' : 'Confirm & next') : task ? 'Save changes' : 'Add task'}
+          {candidate
+            ? last
+              ? 'Confirm import'
+              : 'Confirm & next'
+            : task
+              ? 'Save changes'
+              : 'Add task'}
         </button>
       </div>
     </form>

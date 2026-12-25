@@ -7,6 +7,7 @@ const assets = new Set([
   `${root}icon-192.png`,
   `${root}icon-512.png`,
   `${root}sample.ics`,
+  `${root}sample-syllabus.txt`,
   `${root}campus.svg`,
   ...['campus', 'planner', 'help', 'focus', 'reminder', 'celebration'].map(
     (name) => `${root}mascots/${name}.png`,
@@ -99,4 +100,28 @@ self.addEventListener('fetch', (event) => {
       caches.open(cacheName).then(async (cache) => (await cache.match(request)) || fetch(request)),
     )
   }
+})
+
+// Push content is intentionally generic. Never display remote text, task
+// titles, student names or links on the lock screen.
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    self.registration.showNotification('Course Canary', {
+      body: 'Open your planner to check upcoming deadlines and recent changes.',
+      icon: root + 'icon-192.png',
+      tag: 'course-canary-' + root,
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    (async () => {
+      const url = self.registration.scope
+      const tabs = await self.clients.matchAll({ type: 'window' })
+      const planner = tabs.find((tab) => tab.url === url)
+      return planner ? planner.focus() : self.clients.openWindow(url)
+    })(),
+  )
 })

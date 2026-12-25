@@ -9,15 +9,19 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run lint
+      - run: npm run lint -- --max-warnings=0
       - run: npm run typecheck
       - run: npm test
+      - name: Start the worker against an isolated empty account store
+        env:
+          CANARY_DB: ${{ runner.temp }}/worker.sqlite
+        run: CANARY_SECRET="$(openssl rand -hex 32)" npm run worker -- --once
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

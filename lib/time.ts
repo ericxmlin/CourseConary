@@ -17,6 +17,7 @@ export function clock(due: string): string {
 }
 
 export function formatDue(due: string): string {
+  if (!due) return 'No deadline'
   const dt = local(due)
   const date = dt.toFormat(dt.year === DateTime.now().year ? 'ccc, LLL d' : 'ccc, LLL d, yyyy')
   return `${date}, ${clock(due)}`
@@ -37,6 +38,7 @@ export function remaining(due: string, now: number): string {
 }
 
 export function groupOf(due: string, now: number) {
+  if (!due) return 'Undated'
   const today = DateTime.fromMillis(now).startOf('day')
   const dt = local(due)
   if (dateOnly(due) ? dt < today : dt.toMillis() < now) return 'Overdue'
@@ -48,6 +50,7 @@ export function groupOf(due: string, now: number) {
 }
 
 export function compareTasks(a: Task, b: Task): number {
+  if (!a.due || !b.due) return Number(!a.due) - Number(!b.due)
   // Unknown times come after known times for the same day only.
   if (dateOnly(a.due) || dateOnly(b.due)) {
     return (
@@ -62,7 +65,7 @@ export function compareTasks(a: Task, b: Task): number {
 // Derive the active lead from the current schedule on every read. This makes
 // edits/reschedules effective immediately without retaining stale alarms.
 export function reminderLead(task: Task, leads: number[], now: number): number | undefined {
-  if (task.done || task.confirmed || dateOnly(task.due)) return
+  if (!task.due || task.cancelled || task.done || task.confirmed || dateOnly(task.due)) return
   const delta = Date.parse(task.due) - now
   if (delta < 0) return
   const lead = Math.min(...leads.filter((minutes) => delta <= minutes * 60_000))

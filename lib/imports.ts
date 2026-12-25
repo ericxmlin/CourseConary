@@ -3,6 +3,7 @@ import { parse } from 'chrono-node/en'
 import ICAL from 'ical.js'
 import { DateTime, FixedOffsetZone } from 'luxon'
 import { reschedule, webLink } from './fields'
+import { isPrivateUrl } from './course'
 import type { Data, Kind, Source, Task } from './types'
 
 export interface Candidate {
@@ -90,14 +91,18 @@ function field(event: EventComponent, name: string) {
   return String(event.getFirstPropertyValue(name) ?? '').trim()
 }
 
-function calendarTime(event: EventComponent, key: string, warnings: string[]) {
+function calendarTime(event: EventComponent, key: string, warnings: string[], feedZone?: string) {
   const property = event.getFirstProperty(key)
   // Use ical.js's unfolded jCal value before it can normalize invalid dates.
   // Some exporters omit VALUE=DATE. In that case jCal has an empty clock.
   const originalTime = String(property?.toJSON()[3] ?? '').replace(/T::$/, '')
-  const tzid = property?.getFirstParameter('tzid')
+  const tzid = property?.getFirstParameter('tzid') || feedZone
   const zone = originalTime.endsWith('Z') ? 'UTC' : tzid || DateTime.local().zoneName
   if (originalTime.includes('T') && !tzid && !originalTime.endsWith('Z')) {
+    if (feedZone !== undefined) {
+      warnings.push('No time zone supplied. Confirm the original wall time before importing.')
+      return { originalTime, zone: undefined, iso: '' }
+    }
     warnings.push(`No time zone supplied. Confirm “${originalTime}” in ${zone}.`)
   }
   return {
@@ -107,17 +112,23 @@ function calendarTime(event: EventComponent, key: string, warnings: string[]) {
   }
 }
 
-function calendarCandidate(event: EventComponent, name: string, externalId: string) {
+function calendarCandidate(
+  event: EventComponent,
+  name: string,
+  externalId: string,
+  feedZone?: string,
+) {
   const warnings: string[] = []
   const { originalTime, zone, iso } = calendarTime(
     event,
     event.name === 'vtodo' ? 'due' : 'dtstart',
     warnings,
+    feedZone,
   )
   const link = field(event, 'url')
   const url = webLink(link)
   if (link && !url) warnings.push('An invalid source URL was omitted.')
-  if (event.hasProperty('rrule') || event.hasProperty('rdate')) {
+  if (feedZone === undefined && (event.hasProperty('rrule') || event.hasProperty('rdate'))) {
     warnings.push('Repeating event. Only the listed start is included. Add other dates separately.')
   }
   const result = candidate(
@@ -136,7 +147,7 @@ function calendarCandidate(event: EventComponent, name: string, externalId: stri
   )
   result.task.location = field(event, 'location') || undefined
   if (iso && iso.length > 10 && event.hasProperty('dtend')) {
-    const end = calendarTime(event, 'dtend', warnings).iso
+    const end = calendarTime(event, 'dtend', warnings, feedZone).iso
     if (end && Date.parse(end) > Date.parse(iso)) {
       if (['Midterm', 'Final', 'Quiz'].includes(result.task.kind)) result.task.end = end
       else warnings.push('We used the calendar start as the deadline. Check the end time: ' + end)
@@ -171,6 +182,210 @@ export function parseCalendar(text: string, sourceName: string): Candidate[] {
   }
   const name = sourceName.trim() || field(calendar, 'x-wr-calname') || 'Calendar'
   return events.map(([id, event]) => calendarCandidate(event, name, id))
+}
+
+const maxEvents = 2000
+const maxInstances = 512
+class FeedError extends Error {}
+
+function instanceKey(uid: string, due: string) {
+  if (!due) throw new FeedError('A recurrence is missing a valid date or time zone.')
+  const stamp =
+    due.length === 10 ? due : DateTime.fromISO(due).toUTC().toISO({ suppressMilliseconds: true })
+  return JSON.stringify([uid, stamp])
+}
+
+// Iterate only bounded academic patterns. Some combinations of contracting
+// filters never produce a next value, so an output count alone would not suffice.
+function* occurrences(event: EventComponent, start: Source) {
+  const raw = start.originalTime!
+  yield { raw, zone: start.zone }
+  if (event.getAllProperties('rrule').length > 1)
+    throw new FeedError('Multiple recurrence rules are unsupported.')
+  const rule = event.getFirstPropertyValue('rrule')
+  if (rule instanceof ICAL.Recur) {
+    const days = rule.parts.BYDAY
+    const supportedDays =
+      (rule.freq === 'WEEKLY' || (rule.freq === 'DAILY' && rule.interval === 1)) &&
+      days &&
+      days.length <= 7 &&
+      days.every((d) => /^(MO|TU|WE|TH|FR|SA|SU)$/.test(d))
+    if (
+      !['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(rule.freq) ||
+      rule.interval > 366 ||
+      !rule.isFinite() ||
+      (rule.count !== null && (rule.count < 1 || rule.count > maxInstances)) ||
+      Object.keys(rule.parts).some((part) => part !== 'BYDAY' || !supportedDays)
+    ) {
+      throw new FeedError(
+        'This calendar has an open-ended, excessive or unsupported recurrence. Use a finite calendar export.',
+      )
+    }
+    // ical.js expands in wall time. Compare a UTC UNTIL in the same wall zone.
+    const until = rule.until?.toString()
+    if (until?.endsWith('Z') && start.zone && start.zone !== 'UTC') {
+      rule.until = ICAL.Time.fromDateTimeString(
+        DateTime.fromISO(until, { zone: start.zone }).toFormat("yyyy-MM-dd'T'HH:mm:ss"),
+      )
+    }
+    const iterator = rule.iterator(ICAL.Time.fromString(raw, undefined))
+    for (let instance = iterator.next(); instance; instance = iterator.next()) {
+      yield { raw: instance.toString(), zone: start.zone }
+    }
+  }
+  for (const prop of event.getAllProperties('rdate')) {
+    for (const date of prop.toJSON().slice(3)) {
+      if (typeof date !== 'string') throw new FeedError('Unsupported recurrence period.')
+      yield { raw: date, zone: prop.getFirstParameter('tzid') || start.zone }
+    }
+  }
+}
+
+function calendarInstances(event: EventComponent, item: Candidate, uid: string) {
+  const { task } = item
+  const [source] = task.sources
+  const omitted = new Set<string>()
+  let exceptionCount = 0
+  for (const prop of event.getAllProperties('exdate')) {
+    for (const value of prop.toJSON().slice(3)) {
+      if (++exceptionCount > maxInstances) throw new FeedError('Too many exceptions.')
+      const zone = prop.getFirstParameter('tzid') || source.zone
+      omitted.add(
+        instanceKey(uid, readTime(value, value.endsWith('Z') ? 'UTC' : zone || 'UTC', [])),
+      )
+    }
+  }
+  const instances = new Map<string, Candidate>()
+  let count = 0
+  for (const { raw, zone } of occurrences(event, source)) {
+    if (++count > maxInstances + 1) throw new FeedError('Too many recurring events.')
+    const warnings = [...item.warnings]
+    const tz = raw.endsWith('Z') ? 'UTC' : zone
+    if (raw.includes('T') && !tz) throw new FeedError('A recurring event needs a time zone.')
+    const due = readTime(raw, tz || 'UTC', warnings)
+    const id = instanceKey(uid, due)
+    if (omitted.has(id) || instances.has(id)) continue
+    if (instances.size === maxInstances) throw new FeedError('Too many recurring events.')
+    const end = task.end
+      ? DateTime.fromISO(due, { setZone: true })
+          .plus(Date.parse(task.end) - Date.parse(task.due))
+          .toISO()!
+      : undefined
+    instances.set(id, {
+      ...item,
+      warnings,
+      task: {
+        ...task,
+        id: crypto.randomUUID(),
+        due,
+        end,
+        sources: [{ ...source, externalId: id, zone: tz, originalTime: raw }],
+      },
+    })
+  }
+  return instances
+}
+
+function feedText(value: string) {
+  return value.replace(/(?:https?|webcal):\/\/[^\s<>"]+/gi, (url) =>
+    /^webcal:/i.test(url) || isPrivateUrl(url) || !webLink(url) ? '[private link omitted]' : url,
+  )
+}
+
+function subscriptionEvents(calendar: EventComponent, name: string) {
+  const feedZone = field(calendar, 'x-wr-timezone')
+  const cancelled = field(calendar, 'method').toUpperCase() === 'CANCEL'
+  const rows = new Map<
+    string,
+    { event: EventComponent; uid: string; instance: string; sequence: number }
+  >()
+  for (const event of calendar.getAllSubcomponents()) {
+    if (event.name !== 'vevent' && event.name !== 'vtodo') continue
+    const uid = field(event, 'uid')
+    if (!uid || uid.length > 512 || isPrivateUrl(uid) || uid.startsWith('["'))
+      throw new FeedError('An event has no usable UID.')
+    const sequence = Number(field(event, 'sequence'))
+    if (!Number.isSafeInteger(sequence) || sequence < 0)
+      throw new FeedError('Invalid calendar revision.')
+    const instance = event.hasProperty('recurrence-id')
+      ? instanceKey(uid, calendarTime(event, 'recurrence-id', [], feedZone).iso)
+      : ''
+    const id = instance || uid
+    const old = rows.get(id)
+    if (
+      old &&
+      (old.sequence > sequence ||
+        (old.sequence === sequence && field(old.event, 'dtstamp') > field(event, 'dtstamp')))
+    )
+      continue
+    rows.set(id, { event, uid, instance, sequence })
+  }
+  const results = new Map<string, Candidate>()
+  // Materialize masters first, so an explicit replacement (including
+  // cancellation without DTSTART) always addresses the original instance.
+  for (const [id, { event, uid, instance, sequence }] of [...rows].sort(
+    (a, b) => Number(!!a[1].instance) - Number(!!b[1].instance),
+  )) {
+    const item = calendarCandidate(event, name, id, feedZone)
+    const { task } = item
+    const [source] = task.sources
+    source.sequence = sequence
+    task.cancelled = cancelled || field(event, 'status').toUpperCase() === 'CANCELLED'
+    if (source.url && (source.url.length > 2048 || isPrivateUrl(source.url))) source.url = undefined
+    if (source.zone && (source.zone.length > 128 || /:\/\//.test(source.zone)))
+      throw new FeedError('Invalid time zone.')
+    if (source.passage) source.passage = feedText(source.passage).slice(0, 2048)
+    if (task.location) task.location = feedText(task.location).slice(0, 512)
+    task.title = feedText(task.title).slice(0, 512)
+    if (
+      source.originalTime &&
+      !task.due &&
+      (source.zone || source.originalTime.length === 10) &&
+      !task.cancelled
+    )
+      throw new FeedError('Invalid event time or time zone.')
+    if (instance) {
+      const master = results.get(id)
+      if (master) {
+        item.courseCode ??= master.courseCode
+        source.url ??= master.task.sources[0].url
+        if (!task.title) {
+          task.title = master.task.title
+          task.kind = master.task.kind
+          item.warnings = item.warnings.filter((w) => w !== 'Enter the event title.')
+        }
+        if (task.cancelled && !task.due) task.due = master.task.due
+      }
+      results.set(id, item)
+    } else if (task.due && (event.hasProperty('rrule') || event.hasProperty('rdate'))) {
+      for (const [key, occurrence] of calendarInstances(event, item, uid))
+        results.set(key, occurrence)
+    } else results.set(id, item)
+    if (results.size > maxEvents) throw new FeedError('Calendar contains too many events.')
+  }
+  return [...results.values()]
+}
+
+// Empty feeds are valid and distinct from failed checks. Never interpolate
+// untrusted parser errors or private subscription metadata into diagnostics.
+export function parseSubscription(text: string, name: string): Candidate[] {
+  try {
+    const input = text.trim()
+    if (
+      input.length > 5 * 1024 * 1024 ||
+      !/^BEGIN:VCALENDAR\r?\n/i.test(input) ||
+      !/\nEND:VCALENDAR$/i.test(input) ||
+      (input.match(/^BEGIN:V(?:EVENT|TODO)\r?$/gim)?.length ?? 0) > maxEvents ||
+      (input.match(/^BEGIN:VCALENDAR\r?$/gim)?.length ?? 0) !== 1
+    )
+      throw new Error()
+    const calendar = ICAL.Component.fromString(input)
+    if (calendar.name !== 'vcalendar') throw new Error()
+    return subscriptionEvents(calendar, name)
+  } catch (e) {
+    if (e instanceof FeedError) throw e
+    throw new FeedError('Invalid, incomplete or oversized calendar. Previous tasks are unchanged.')
+  }
 }
 
 function hasDate(value: ParsedComponents) {
@@ -282,7 +497,9 @@ function sameCalendarItem(a: Source, b: Source) {
     b.type === 'Calendar' &&
     !!a.externalId &&
     a.externalId === b.externalId &&
-    a.name.trim().toLowerCase() === b.name.trim().toLowerCase()
+    (a.connectionId || b.connectionId
+      ? a.connectionId === b.connectionId
+      : a.name.trim().toLowerCase() === b.name.trim().toLowerCase())
   )
 }
 
@@ -342,7 +559,8 @@ function combineSources(previous: Source[], incoming: Source[]) {
 }
 
 export function applyImport(data: Data, task: Task, mergeId?: string): Data {
-  const old = findMatch(data.tasks, task).exact || data.tasks.find((t) => !t.demo && t.id === mergeId)
+  const old =
+    findMatch(data.tasks, task).exact || data.tasks.find((t) => !t.demo && t.id === mergeId)
   if (!old) return reschedule(data, task)
   return reschedule(data, {
     ...old,

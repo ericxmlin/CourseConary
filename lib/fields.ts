@@ -5,7 +5,8 @@ export function webLink(value?: string) {
   if (!value) return
   try {
     const url = new URL(value)
-    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) return url.href
+    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password)
+      return url.href
   } catch {
     /* show validation in the form */
   }
@@ -33,6 +34,7 @@ export function reschedule(data: Data, task: Task): Data {
   const old = data.tasks.find((t) => t.id === task.id)
   const moved =
     old &&
+    old.due !== task.due &&
     (old.due.length !== 10 && task.due.length !== 10
       ? Date.parse(old.due) !== Date.parse(task.due)
       : old.due !== task.due)

@@ -12,3 +12,6 @@ test-results/
 .DS_Store
 *.ics
 !public/sample.ics
+
+.canary/
+!tests/fixtures/*.ics

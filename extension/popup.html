@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Course Canary</title>
+  <link rel="stylesheet" href="popup.css" />
+  <script type="module" src="popup.js"></script>
+  <header>
+    <img src="icon-192.png" width="46" height="46" alt="" />
+    <h1>Course Canary</h1>
+  </header>
+  <p>
+    Opening a paired course page asks your server to refresh one source. This extension never reads
+    the page or sends your browsing history.
+  </p>
+  <form autocomplete="off">
+    <label
+      >Pairing code from Sources
+      <input id="code" type="password" autocomplete="off" maxlength="4096" required />
+    </label>
+    <p id="sites">Paste a fresh code, then review the two sites before granting access.</p>
+    <button id="pair" disabled>Pair course page</button>
+  </form>
+  <p id="message" role="status"></p>
+  <h2>Paired pages</h2>
+  <div id="pages"></div>
+  <p>
+    Unpair to remove this trigger from Chrome. Revoke its token in Course Canary to disable it on
+    the server.
+  </p>
+</html>

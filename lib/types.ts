@@ -3,6 +3,10 @@ export type Kind = (typeof kinds)[number]
 export const colors = ['#7772e9', '#24a883', '#ec8464', '#529de2', '#dd679a', '#cc9425'] as const
 
 export interface Course {
+  study?: import('./study').StudyPlan
+  academic?: import('./academic').Academic
+  zone?: string
+  links?: import('./course').Links
   id: string
   code: string
   name: string
@@ -11,9 +15,14 @@ export interface Course {
 }
 
 export interface Source {
-  type: 'Manual' | 'Calendar' | 'Announcement' | 'Demo'
+  type: 'Manual' | 'Calendar' | 'Announcement' | 'Demo' | 'Website' | 'Canvas' | 'Syllabus'
   name: string
   externalId?: string
+  connectionId?: string
+  sequence?: number
+  personal?: boolean
+  submitted?: boolean // absent if Canvas didn't report a submission state
+  syncedDue?: string | null // last applied automatic date, or null for a reviewed manual date
   originalTime?: string
   zone?: string
   url?: string
@@ -33,6 +42,7 @@ export interface Task {
   notes: string
   done: boolean
   confirmed: boolean
+  cancelled?: boolean
   sources: Source[]
   demo?: boolean
 }

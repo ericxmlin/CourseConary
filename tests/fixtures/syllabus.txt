@@ -1,0 +1,13 @@
+CS 101 — Introduction to Computer Science
+Fall 2030 · Fictional syllabus for testing only
+Course time zone: America/New_York
+
+Grading policy
+Homework contributes 40% of the final course grade. The midterm exam and
+the final exam each contribute 30%. Each component is graded on a scale
+of 0 to 100. There is no extra credit, curve or rounding. No scores are
+dropped. A course grade of at least 89 out of 100 earns an A.
+
+Exam schedule
+Midterm exam — October 16, 2030, 10:00–11:30 AM, Lab Hall 201.
+Final exam — December 11, 2030, 10:00 AM–12:00 noon, Lab Hall 302.

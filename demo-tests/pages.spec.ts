@@ -9,7 +9,9 @@ async function mascot(page: Page, name: string) {
     'src',
     new URL(root + 'mascots/' + name + '.png', page.url()).href,
   )
-  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -67,7 +69,10 @@ test.describe('desktop demo', () => {
 test.describe('mobile demo', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-  test('reminders, agenda, scoped PWA and offline sample import preview', async ({ page, context }) => {
+  test('reminders, agenda, scoped PWA and offline sample import preview', async ({
+    page,
+    context,
+  }) => {
     const dialog = page.getByRole('dialog')
     await page.getByRole('button', { name: 'Reminders' }).click()
     await mascot(page, 'reminder')
@@ -77,7 +82,9 @@ test.describe('mobile demo', () => {
     await mascot(page, 'planner')
     await page.getByRole('button', { name: 'Calendar', exact: true }).click()
     await page.getByRole('button', { name: 'Next day' }).click()
-    await expect(page.getByRole('region', { name: 'Schedule' })).toContainText('Newton Hall, Room 204')
+    await expect(page.getByRole('region', { name: 'Schedule' })).toContainText(
+      'Newton Hall, Room 204',
+    )
 
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 12000 })
     const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope)
@@ -129,7 +136,9 @@ test.describe('mobile demo', () => {
   })
 })
 
-test('quick tour opens real records and the right exam day, even from Calendar', async ({ page }) => {
+test('quick tour opens real records and the right exam day, even from Calendar', async ({
+  page,
+}) => {
   const tour = page.getByRole('button', { name: 'Quick tour' })
   const dialog = page.getByRole('dialog')
   await tour.click()
@@ -149,4 +158,35 @@ test('quick tour opens real records and the right exam day, even from Calendar',
     'true',
   )
   await expect(schedule).toContainText('Newton Hall, Room 204')
+})
+
+test('the public demo can review the sample syllabus and run forecasts without credentials', async ({
+  page,
+}) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Courses').click()
+  await button('Upload syllabus').first().click()
+  await button('Load example syllabus').click()
+  await expect(page.getByLabel('Paste or review syllabus text')).toHaveValue(
+    /Homework contributes 40%/,
+  )
+  await button('Extract locally').click()
+  await expect(page.getByLabel('Location').first()).toHaveValue('Lab Hall 201')
+  await button('Confirm and apply').click()
+  await page.getByLabel('Actual score for Homework').fill('95')
+  await page.getByLabel('Target scale').selectOption('A')
+  await expect(page.locator('.guide')).toContainText('85% weighted average')
+  await page.getByLabel('Predicted score for Midterm exam').fill('80')
+  await page.getByLabel('Lock estimate for Midterm exam').check()
+  await expect(page.locator('.guide')).toContainText('90% on Final exam')
+  await button('Settings').click()
+  await expect(page.locator('input[type="password"]')).toHaveCount(0)
+})
+
+test('the optional desktop extension is available as a ZIP', async ({ request }) => {
+  const file = await request.get('./course-canary-extension.zip')
+  expect(file.ok()).toBe(true)
+  const archive = await file.body()
+  expect(archive.subarray(0, 4).toString('hex')).toBe('504b0304')
+  expect(archive.includes(Buffer.from('manifest.json'))).toBe(true)
 })

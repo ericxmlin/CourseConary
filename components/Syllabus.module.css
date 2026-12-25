@@ -1,0 +1,38 @@
+.sheet,
+.sheet fieldset,
+.sheet label,
+.sheet blockquote,
+.sheet form {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sheet blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(74px, 25%) auto;
+  align-items: end;
+  gap: 10px;
+}
+.sheet input,
+.sheet select,
+.sheet textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 540px) {
+  .grid {
+    gap: 6px;
+  }
+  .sheet :global(.inset) {
+    padding: 10px;
+  }
+  .sheet :global(.panel) {
+    padding: 15px;
+  }
+}

@@ -1,0 +1,13 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Course Canary//Fictional Course Fixture//EN
+BEGIN:VEVENT
+UID:lab3-cs101@course-canary.example
+DTSTAMP:20301002T120000Z
+SEQUENCE:1
+DTSTART:20301007T000000Z
+SUMMARY:Lab 3 [CS 101]
+DESCRIPTION:Submit Lab 3 by the start time of this event.
+URL:https://courses.example.edu/cs101/lab-3
+END:VEVENT
+END:VCALENDAR

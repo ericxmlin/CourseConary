@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
-  ExternalLink,
   History,
   MapPin,
   SlidersHorizontal,
@@ -14,7 +13,7 @@ import { DateTime } from 'luxon'
 import type { Data, Task, Course } from '../lib/types'
 import { compareTasks, dayOf, formatDue, groupOf, remaining } from '../lib/time'
 import { webLink } from '../lib/fields'
-import { Status } from './Details'
+import { SourceLinks, Status, TaskLink } from './Details'
 import Mascot from './Mascot'
 
 interface Props {
@@ -69,7 +68,11 @@ function Row({
   const done = t.done || t.confirmed
   const meta = t.sources
     .map((s) =>
-      s.type === 'Demo' ? s.name + ' · Demo' : s.type === 'Manual' ? s.name : s.name + ' · ' + s.type,
+      s.type === 'Demo'
+        ? s.name + ' · Demo'
+        : s.type === 'Manual'
+          ? s.name
+          : s.name + ' · ' + s.type,
     )
     .join(' + ')
   const due = groupOf(t.due, now)
@@ -102,16 +105,18 @@ function Row({
         )}
       </button>
       <div className="links">
-        {!done && t.due.length > 10 && <span className={'left ' + due}>{remaining(t.due, now)}</span>}
+        {!done && !t.cancelled && t.due.length > 10 && (
+          <span className={'left ' + due}>{remaining(t.due, now)}</span>
+        )}
         {submit && webLink(submit) && (
-          <a className="link" href={submit} target="_blank" rel="noreferrer">
-            Go to submission <ExternalLink size={13} />
-          </a>
+          <TaskLink url={submit} courseId={t.courseId}>
+            Go to submission
+          </TaskLink>
         )}
         {url && webLink(url) ? (
-          <a className="link" href={url} target="_blank" rel="noreferrer">
-            View source <ExternalLink size={13} />
-          </a>
+          <TaskLink url={url} courseId={t.courseId}>
+            View source
+          </TaskLink>
         ) : (
           <button className="link" onClick={() => open(t)}>
             View source <ChevronRight size={14} />
@@ -122,7 +127,12 @@ function Row({
   )
 }
 
-function MiniMonth({ data, tasks, now, showDate }: Pick<Props, 'data' | 'tasks' | 'now' | 'showDate'>) {
+function MiniMonth({
+  data,
+  tasks,
+  now,
+  showDate,
+}: Pick<Props, 'data' | 'tasks' | 'now' | 'showDate'>) {
   const [offset, set] = useState(0)
   const today = DateTime.fromMillis(now).setLocale('en-US')
   const first = today.startOf('month').plus({ months: offset })
@@ -130,7 +140,7 @@ function MiniMonth({ data, tasks, now, showDate }: Pick<Props, 'data' | 'tasks' 
   const rows = Math.ceil((first.weekday - 1 + first.daysInMonth!) / 7)
   const dots = new Map<string, Set<string>>()
   for (const task of tasks) {
-    if (task.done || task.confirmed) continue
+    if (task.cancelled || task.done || task.confirmed) continue
     const key = dayOf(task.due)
     if (!dots.has(key)) dots.set(key, new Set())
     dots.get(key)!.add(data.courses.find((c) => c.id === task.courseId)!.color)
@@ -207,7 +217,10 @@ export function Changes({
             {body}
           </button>
         ) : (
-          <div key={i}>{body}</div>
+          <div key={i}>
+            {body}
+            <SourceLinks task={task} />
+          </div>
         )
       })}
       {compact && list.length > 0 && (
@@ -221,7 +234,9 @@ export function Changes({
 
 export default function Dashboard(p: Props) {
   const { data, tasks, now, filter, today, hidden, celebrating } = p
-  const open = tasks.filter((t) => !t.done && !t.confirmed).sort(compareTasks)
+  const open = tasks
+    .filter((t) => !t.cancelled && !!t.due && !t.done && !t.confirmed)
+    .sort(compareTasks)
   const next = open.find((t) => groupOf(t.due, now) !== 'Overdue')
   const count = open.filter((t) => groupOf(t.due, now) === 'Today').length
   const title = celebrating
@@ -231,8 +246,12 @@ export default function Dashboard(p: Props) {
       : 'Nothing else due today'
   const groups = new Map<string, Task[]>()
   for (const item of [...tasks].sort(compareTasks)) {
-    const name = item.done || item.confirmed ? 'Completed' : groupOf(item.due, now)
-    if (today && name === 'Later') continue
+    const name = item.cancelled
+      ? 'Cancelled'
+      : item.done || item.confirmed
+        ? 'Completed'
+        : groupOf(item.due, now)
+    if (today && ['Later', 'Cancelled'].includes(name)) continue
     if (!groups.has(name)) groups.set(name, [])
     groups.get(name)!.push(item)
   }
@@ -288,7 +307,16 @@ export default function Dashboard(p: Props) {
               </button>
             </div>
           )}
-          {['Overdue', 'Today', 'Tomorrow', 'Upcoming', 'Later', 'Completed'].map((name) => {
+          {[
+            'Overdue',
+            'Today',
+            'Tomorrow',
+            'Upcoming',
+            'Later',
+            'Undated',
+            'Completed',
+            'Cancelled',
+          ].map((name) => {
             const group = groups.get(name)
             if (!group) return null
             return (

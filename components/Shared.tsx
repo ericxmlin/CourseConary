@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { colors, type Course } from '../lib/types'
+import { linkLabels, readLinks } from '../lib/course'
 
 export function Modal({
   title,
@@ -30,8 +31,18 @@ export function Modal({
   )
 }
 
-export function CourseFields({ course, taken = [] }: { course?: Course; taken?: Course[] }) {
+export function CourseFields({
+  course,
+  taken = [],
+  full = false,
+}: {
+  course?: Course
+  taken?: Course[]
+  full?: boolean
+}) {
   const [color, set] = useState<string>(course?.color ?? colors[taken.length % colors.length])
+  const zones = useId()
+  const zone = course?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
   return (
     <div className="stack">
       <div className="fields courseFields">
@@ -75,6 +86,44 @@ export function CourseFields({ course, taken = [] }: { course?: Course; taken?: 
         </div>
         <input type="hidden" name="color" value={color} />
       </fieldset>
+      {full ? (
+        <>
+          <label>
+            Course time zone
+            <input name="zone" list={zones} defaultValue={zone} required autoComplete="off" />
+          </label>
+          <datalist id={zones}>
+            <option value="UTC" />
+            {Intl.supportedValuesOf?.('timeZone').map((name) => (
+              <option value={name} key={name} />
+            ))}
+          </datalist>
+          <fieldset>
+            <legend>Course links (optional)</legend>
+            <p className="muted mb-3">
+              Use these links to open course pages. Add private calendar feeds and authorize sync
+              separately in Sources.
+            </p>
+            <div className="fields">
+              {(Object.keys(linkLabels) as (keyof typeof linkLabels)[]).map((key) => (
+                <label key={key} className={key === 'website' ? 'col-span-full' : ''}>
+                  {linkLabels[key]}
+                  <input
+                    type="url"
+                    name={key}
+                    defaultValue={course?.links?.[key]}
+                    placeholder="https://"
+                    autoComplete="off"
+                    maxLength={2048}
+                  />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </>
+      ) : (
+        <input type="hidden" name="zone" value={zone} />
+      )}
     </div>
   )
 }
@@ -93,6 +142,7 @@ export function readCourse(f: FormData, courses: Course[], course?: Course) {
     throw new Error('This course code already exists. Use the existing course or a different code.')
   return {
     ...course,
+    ...readLinks(f),
     id: course?.id ?? crypto.randomUUID(),
     code,
     name: String(f.get('courseName')).trim(),

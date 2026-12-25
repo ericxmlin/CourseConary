@@ -1,15 +1,51 @@
+import { useCloud } from '../lib/cloud'
+import { gradescopeLink } from '../lib/course'
 import { Check, ExternalLink, Pencil, Trash2, MapPin } from 'lucide-react'
 import type { Data, Task } from '../lib/types'
 import { webLink } from '../lib/fields'
 import { formatDue, remaining } from '../lib/time'
 
-export function external(url: string, text: string) {
+export function TaskLink({
+  url,
+  courseId,
+  children,
+}: {
+  url: string
+  courseId: string
+  children: React.ReactNode
+}) {
+  const { refresh } = useCloud()
   if (!webLink(url)) return null
   return (
-    <a className="link" href={url} target="_blank" rel="noopener noreferrer">
-      {text}
+    <a
+      className="link"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => refresh(courseId)}
+      onAuxClick={(event) => {
+        if (event.button === 1) refresh(courseId)
+      }}
+    >
+      {children}
       <ExternalLink size={14} />
     </a>
+  )
+}
+
+export function SourceLinks({ task }: { task: Task }) {
+  const links = new Map<string, string>()
+  for (const source of task.sources)
+    if (source.url && webLink(source.url)) links.set(source.url, source.name)
+  if (!links.size) return null
+  return (
+    <span className="flex flex-wrap gap-x-4">
+      {[...links].map(([url, name]) => (
+        <TaskLink key={url} url={url} courseId={task.courseId}>
+          View source · {name}
+        </TaskLink>
+      ))}
+    </span>
   )
 }
 
@@ -38,6 +74,7 @@ export default function Details({
           {t.demo && ' · Demo'}
         </b>
         <h2 className="mt-2">{t.title}</h2>
+        {t.cancelled && <p>Cancelled by source · Reminders stopped</p>}
       </div>
       <div className="inset">
         <p>
@@ -56,7 +93,14 @@ export default function Details({
         )}
         {t.location && (
           <p>
-            <MapPin size={16} /> {external(t.location, 'Join meeting') || t.location}
+            <MapPin size={16} />{' '}
+            {webLink(t.location) ? (
+              <TaskLink url={t.location} courseId={t.courseId}>
+                Join meeting
+              </TaskLink>
+            ) : (
+              t.location
+            )}
           </p>
         )}
         {!t.done && !t.confirmed && t.due.length > 10 && <p>{remaining(t.due, now)}</p>}
@@ -67,7 +111,9 @@ export default function Details({
           Marked complete by me
         </label>
         <p className="muted">
-          {t.confirmed ? 'Submission confirmed by platform' : 'Submission not confirmed by platform'}
+          {t.confirmed
+            ? 'Submission confirmed by platform'
+            : 'Submission not confirmed by platform'}
         </p>
       </div>
       {t.notes && (
@@ -89,10 +135,28 @@ export default function Details({
                 Original: {s.originalTime} {s.zone}
               </p>
             )}
+            {s.personal && <p>Canvas deadline for your enrollment</p>}
+            {gradescopeLink(s.submissionUrl) && (
+              <p className="muted">
+                Gradescope submission shortcut ·{' '}
+                {s.type === 'Canvas'
+                  ? 'Schedule from Canvas'
+                  : 'Check the original deadline and late policy'}
+                .
+              </p>
+            )}
             {s.passage && <blockquote>{s.passage}</blockquote>}
             <div className="flex flex-wrap gap-x-4">
-              {s.url && external(s.url, 'View source')}
-              {s.submissionUrl && external(s.submissionUrl, 'Go to submission')}
+              {s.url && (
+                <TaskLink url={s.url} courseId={t.courseId}>
+                  View source
+                </TaskLink>
+              )}
+              {s.submissionUrl && (
+                <TaskLink url={s.submissionUrl} courseId={t.courseId}>
+                  Go to submission
+                </TaskLink>
+              )}
             </div>
           </div>
         ))}
@@ -121,7 +185,15 @@ export default function Details({
   )
 }
 
-export function Status({ done, onClick, title }: { done: boolean; onClick: () => void; title: string }) {
+export function Status({
+  done,
+  onClick,
+  title,
+}: {
+  done: boolean
+  onClick: () => void
+  title: string
+}) {
   return (
     <button
       type="button"
