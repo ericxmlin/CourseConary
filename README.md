@@ -2,96 +2,98 @@
 
 *One place to see what’s due, what changed, and where to submit.*
 
-**[在线体验 Course Canary Demo →](https://ericxmlin.github.io/CourseConary/)**　手机或电脑浏览器直接打开，无需注册、安装 Node.js、连接学校账号或配置 API 密钥。
+**[Try the live demo →](https://ericxmlin.github.io/CourseConary/)** Open it in a browser on your phone or computer. You don’t need to sign up, install Node.js, connect a school account, or set up an API key.
 
-今晚的编程作业什么时候交？老师把项目延期到了哪天？明早在哪间教室考试？打开 **Quick tour**，用 3 门虚构课程、7 项任务试一遍。你可以修改日期、勾选完成、查看日历，刷新后接着用。记录保存在当前浏览器。
+When is tonight’s coding assignment due? How much extra time did your instructor give you for that project? Where’s tomorrow morning’s midterm? Take the **Quick tour** to find the answers across three fictional courses and seven tasks. Edit deadlines, check off tasks, and explore the calendar. Your changes stay in this browser, so you can pick up where you left off after a refresh.
 
-[![Course Canary 桌面版 Today，包含今晚的两项任务、下次考试、月历与改期记录。点击打开互动演示](docs/images/today.png)](https://ericxmlin.github.io/CourseConary/)
+[![Open the interactive demo. The desktop Today view shows two tasks due tonight, the next exam, a monthly calendar, and a deadline change.](docs/images/today.png)](https://ericxmlin.github.io/CourseConary/)
 
-[三分钟体验](#三分钟体验) · [使用自己的课程](#使用自己的课程) · [导入与改期实测](#导入与改期实测) · [本地运行](#本地运行) · [开发与发布](#开发与发布) · [当前边界与路线图](#当前边界与路线图)
+[Three-minute tour](#three-minute-tour) · [Add your own courses](#add-your-own-courses) · [Try an import and a deadline change](#try-an-import-and-a-deadline-change) · [Run locally](#run-locally) · [Development and deployment](#development-and-deployment) · [Limitations and roadmap](#limitations-and-roadmap)
 
-## 三分钟体验
+## Three-minute tour
 
-Course Canary 帮学生把课程日历、教学网站和 Gradescope 公告里的任务放进同一张清单。界面采用英文，本文保留按钮原名，方便对照操作。
+Course Canary brings assignments from course calendars, class websites, and Gradescope announcements into one list. The interface is in English, and the steps below use the labels you’ll see in the app.
 
-第一次打开[在线演示](https://ericxmlin.github.io/CourseConary/)会直接进入 **Today**。点击页面上方的 **Quick tour** 可跳到以下三个场景，也可以自行浏览。
+The [live demo](https://ericxmlin.github.io/CourseConary/) opens on **Today**. Select **Quick tour** at the top of the page to jump to any of these three examples, or explore on your own.
 
-| 想确认的事 | 在演示中试一试 |
+| Question | What to try |
 | --- | --- |
-| 今晚最先交什么 | 打开 **Lab 3: Binary Search**。比较 **Due** 和 **Late cutoff**，再勾选 **Marked complete by me**。回到首页，观察下一项任务和提醒的变化。 |
-| 哪项作业改期了 | 选择 **What changed?** 或点右上角铃铛。在 **Recent changes** 找到 **Sorting Visualizer**，核对原时间和新时间。 |
-| 明天去哪里考试 | 选择 **Find the exam room**，直接跳到考试当天。打开 **MATH 201 · Midterm Exam**，查看起止时间、复习范围和教室 Newton Hall, Room 204。 |
+| What’s due first tonight? | Open **Lab 3: Binary Search**. Compare **Due** with **Late cutoff**, then check **Marked complete by me**. Return to **Today** to see what’s next and how your reminders have changed. |
+| Which deadline moved? | Select **What changed?** or tap the bell in the upper right. Find **Sorting Visualizer** under **Recent changes** and compare the original and updated deadlines. |
+| Where’s tomorrow’s exam? | Select **Find the exam room** to jump to the day of the exam. Open **MATH 201 · Midterm Exam** to see the start and end times, the chapters to review, and the location in Newton Hall, Room 204. |
 
-再勾完今天剩下的任务，小黄鸟会短暂庆祝。刷新页面后勾选仍在，庆祝不会重播。取消勾选即可把任务放回待办清单。
+Check off the rest of today’s tasks to see the canary celebrate. Refresh the page. Your checkmarks will still be there, and the celebration won’t replay. Uncheck a task to put it back on your to-do list.
 
 <p align="center">
-  <a href="docs/images/today-mobile.png"><img src="docs/images/today-mobile.png" width="31%" alt="手机首页显示下一项任务和改期提示"></a>
-  <a href="docs/images/reminders.png"><img src="docs/images/reminders.png" width="31%" alt="提醒面板列出即将到期的任务和项目的新旧截止日期"></a>
-  <a href="docs/images/agenda.png"><img src="docs/images/agenda.png" width="31%" alt="深色模式下的手机日程，显示期中考试时间和教室"></a>
+  <a href="docs/images/today-mobile.png"><img src="docs/images/today-mobile.png" width="31%" alt="The mobile Today view shows the next task and a deadline change."></a>
+  <a href="docs/images/reminders.png"><img src="docs/images/reminders.png" width="31%" alt="The Reminders panel lists upcoming tasks and the old and new deadlines for a project."></a>
+  <a href="docs/images/agenda.png"><img src="docs/images/agenda.png" width="31%" alt="The mobile agenda in dark mode shows the midterm time and room."></a>
 </p>
 
-截图使用固定的示例日期。实际演示按首次打开当天和设备时区生成，几天后再来可能看到逾期任务。
+The screenshots use fixed dates. The live demo builds a sample week using your device’s date and time zone on your first visit. If you return a few days later, some tasks may be overdue.
 
-- **Reset demo** 以今天为起点重新生成示例周，清除对示例的修改和勾选。
-- **Clear demo** 移除虚构课程、任务及其改期记录。刷新不会重新添加。想再试一次，可在欢迎页或 **Settings** 中选择 **Try demo**。
-- 两项操作都会保留你单独创建或导入的记录。写在示例任务里的备注属于该示例。请用虚构内容试填公开演示。
+- **Reset demo** creates a fresh sample week starting today. It clears your edits and checkmarks on the sample tasks.
+- **Clear demo** removes the fictional courses, tasks, and deadline history. Refreshing won’t bring them back. To start over, choose **Try demo** on the welcome screen or in **Settings**.
+- Both options preserve courses and tasks you created or imported separately. Notes on sample tasks belong to those tasks. Use fictional data in the public demo.
 
-## 使用自己的课程
+## Add your own courses
 
-### 录入第一项任务
+### Create your first task
 
-1. 在 **Courses → Add course** 填写课程编号和名称，选一个方便识别的颜色。也可以直接点 **Add task**，在 **Course** 下选择 **+ New course**。
-2. 选择 **Assignment**、**Quiz**、**Project**、**Midterm** 或 **Final**，填写标题和日期。考试可填开始、结束时间以及教室或线上会议链接。普通作业可单独填写晚交截止时间。
-3. 将老师的说明页填在 **Source URL**，把交作业的页面填在 **Submission URL**。例如，作业要求在 Canvas，提交入口在 Gradescope，两个链接可以同时保留。
-4. 保存后点任务标题可查看备注、来源、改期历史，或选择 **Edit task** 和 **Delete**。要删除课程，先移走或删除关联任务。
+1. Go to **Courses → Add course**. Enter the course code and name, then choose a color you’ll recognize on the calendar. You can also select **Add task** and choose **+ New course** under **Course**.
+2. Choose **Assignment**, **Quiz**, **Project**, **Midterm**, or **Final**. Enter a title and date. For exams, add the start and end times and a room or meeting link. For assignments, you can record a separate cutoff for late submissions.
+3. Paste the link to your instructor’s directions into **Source URL** and the link to the submission page into **Submission URL**. This lets you keep Canvas instructions and a Gradescope submission link together.
+4. Save the task, then select its title to see notes, sources, and deadline history. Choose **Edit task** or **Delete** to make changes. Before deleting a course, move or delete its tasks.
 
-**提交前要看平台回执。** 只有提供提交地址时才显示 **Go to submission**。手动打勾只表示自己标记完成，当前版本不会代交作业或验证学校平台的提交状态。演示里的平台链接仅供展示。
+**Check the submission receipt on your school’s platform.** The app shows **Go to submission** only when it has a submission URL. Checking a task off records your own progress. Course Canary can’t submit work for you or verify that the platform received it. Platform links in the demo are examples only.
 
-### 找到任务和提醒
+### Find tasks and manage reminders
 
-| 入口 | 用法 |
+| Where to look | What you can do |
 | --- | --- |
-| **Today** | 首先看下一项任务和剩余时间。清单按逾期、今天、明天、后天至第 7 天分组，已完成项单独列出。用 **All courses** 筛选课程。 |
-| **Assignments** | 查找更远的任务和已完成项。导入的日期在首页范围之外时，可在这里查看。 |
-| **Calendar** | 桌面默认周视图，手机默认日议程。切换 **Day / Week**，点日期跳转，点 **Today** 回到今天。桌面首页的小月历也能直接打开某一天。 |
-| **铃铛 → Reminders** | 查看临近任务和改期记录。已完成、已逾期或没有具体时间的任务不会触发定时提醒。 |
-| **Settings** | 选择跟随系统、浅色或深色主题。提醒可提前 15 分钟、1 小时、3 小时、1 天、3 天或 1 周，可多选，全部取消即关闭。 |
+| **Today** | See what’s next and how much time you have. The list groups tasks into **Overdue**, **Today**, **Tomorrow**, and **Upcoming** (two to seven days from today). Completed tasks appear separately. Open **All courses** to filter by course. |
+| **Assignments** | Find completed tasks and deadlines beyond the next seven days, including imports that fall outside the **Today** view. |
+| **Calendar** | Start with a week on desktop or a daily agenda on mobile. Switch between **Day** and **Week**, choose a date, or select **Today** to return to the current date. On desktop, you can also open a day from the small monthly calendar on **Today**. |
+| **Reminders** (bell icon) | Check upcoming deadlines and recent changes. Completed tasks, overdue tasks, and tasks without a specific time won’t trigger timed reminders. |
+| **Settings** | Follow your system theme or choose light or dark mode. Set reminders for 15 minutes, 1 hour, 3 hours, 1 day, 3 days, or 1 week before a deadline. Select as many as you like or clear them all to turn reminders off. |
 
-默认提前 1 天和 1 小时提醒，同一任务同时只列一次。改期后按新时间重算。**提醒只在应用打开时显示**，关掉页面不会收到后台推送。
+By default, reminders appear one day and one hour before a deadline. Each task appears only once at a time. If the deadline changes, the app recalculates reminders from the new time. **Reminders appear only while the app is open.** Closing the page stops notifications.
 
-## 导入与改期实测
+## Try an import and a deadline change
 
-下面用同一份实验作业试验两个场景。建议先点 **Clear demo**，方便区分演示记录和自己导入的记录。桌面端的 **Import** 在左侧栏，手机端在页面顶部。
+Both examples use the same lab assignment. Choose **Clear demo** first if you want to keep the sample week out of the way. You’ll find **Import** in the sidebar on desktop and at the top of the page on mobile.
 
-### 把周五的截止时间改到周日
+### Move a Friday deadline to Sunday
 
-1. 进入 **Import → Calendar file**，点 [Download sample calendar](https://ericxmlin.github.io/CourseConary/sample.ics) 下载示例。文件也在仓库的 [public/sample.ics](public/sample.ics)。
-2. 选择文件，保留来源名 `Canvas`，点 **Preview import**。检查课程 **CS 101**、任务 **Lab 3** 和时间，写一条个人备注，再点 **Confirm import**。多条事件可逐项纠正或跳过，最后一步才会写入。
-3. 保持 **Calendar source** 不变，再导入一次。预览应显示 **Existing event**，确认后仍只有一条任务。文件名可以变，来源名和事件 UID 用于识别同一条记录。
-4. 用纯文本编辑器修改下载副本中的那一行，保留 UID 和其余内容，保存为 `.ics` 后再次导入。
+1. Open **Import → Calendar file** and select [Download sample calendar](https://ericxmlin.github.io/CourseConary/sample.ics). You can also find the file in the repository at [public/sample.ics](public/sample.ics).
+2. Choose the file, leave the source name set to `Canvas`, and select **Preview import**. Check the course (**CS 101**), title (**Lab 3**), and time. Add a personal note and select **Confirm import**. For files with multiple events, you can correct or skip each one. The app saves the batch at the last step.
+3. Import the file again with the same **Calendar source**. The preview should say **Existing event**. After you confirm, you should still have just one task. You can rename the file because Course Canary matches the source name and event UID.
+4. Open the downloaded copy in a plain text editor. Change only the line below, leaving the UID and everything else intact. Save it as an `.ics` file and import it again.
 
 ```diff
 -DTSTART;TZID=America/New_York:20261225T180000
 +DTSTART;TZID=America/New_York:20261227T180000
 ```
 
-预览会并列显示 **Previous** 和 **Imported**。确认后查看任务、日历和改期历史，原来的备注和完成状态会保留。示例用纽约当地时间，周五 18:00 改到周日 18:00。换算到北京时间分别是周六和周一 07:00。只有日期的事件显示 **Time TBD**，不会擅自补成深夜截止。
+The preview shows **Previous** and **Imported** together. Confirm the change, then check the task, calendar, and deadline history. Your note and completion status carry over.
 
-### 合并来自另一个平台的公告
+In New York, the deadline moves from Friday at 6 PM to Sunday at 6 PM. In Beijing, those same times fall on Saturday and Monday at 7 AM. Events with only a date display **Time TBD**. The app leaves the time blank until you supply it.
 
-进入 **Import → Announcement**，粘贴以下英文示例。
+### Merge an announcement from another platform
+
+Go to **Import → Announcement** and paste this example.
 
 ```text
 CS 101 Lab 3 is due December 27, 2026 at 7:30 PM EST.
 ```
 
-在 **Source URL** 填入虚构地址 `https://example.edu/submit/lab3`，勾选 **This is also the submission link**，点 **Preview import**。
+Enter `https://example.edu/submit/lab3` in **Source URL**, check **This is also the submission link**, and select **Preview import**.
 
-在 **Possible duplicate** 中选中刚才的 Lab 3。对照原文、旧时间和新时间，手动确认最后采用的日期与时刻。保存后打开任务，可同时找到原来的课程说明链接和新提交地址。如果只是同名作业，保留 **Keep as a separate task**。以上示例地址不接收实际提交。
+Under **Possible duplicate**, choose the Lab 3 you just imported. Compare the announcement with the old and new deadlines, then confirm the date and time you want to use. Save and reopen the task to find both the original instructions and the new submission link. If two assignments happen to share a title, choose **Keep as a separate task**. The example URL doesn’t accept submissions.
 
-## 本地运行
+## Run locally
 
-仓库包含第一阶段可安装网页应用的源码。推荐安装 [Node.js 24 LTS](https://nodejs.org/) 和 [Git](https://git-scm.com/)。首次安装依赖需要联网。
+This repository contains the Phase 1 source code for the installable web app. We recommend [Node.js 24 LTS](https://nodejs.org/) and [Git](https://git-scm.com/). You’ll need an internet connection to install dependencies the first time.
 
 ```sh
 git clone https://github.com/ericxmlin/CourseConary.git
@@ -100,35 +102,41 @@ npm ci
 npm run dev
 ```
 
-打开终端显示的地址，通常为 [http://localhost:3000](http://localhost:3000)。本地版首次启动会进入欢迎页，可选 **Import calendar**、**Add manually** 或 **Try demo**。修改代码后网页自动刷新，按 Ctrl+C 停止。
+Open the address printed in your terminal, usually [http://localhost:3000](http://localhost:3000). On first launch, the local app offers **Import calendar**, **Add manually**, and **Try demo**. The page refreshes as you edit the code. Press Ctrl+C to stop the server.
 
-### 安装到设备与离线使用
+### Install the app and use it offline
 
-在线演示已提供可安装的生产版。要在本机验证安装和离线访问，先停止开发服务器，再执行以下命令。
+You can install the live demo directly. To test installation and offline access locally, stop the development server and start a production build.
 
 ```sh
 npm run build
 npm start
 ```
 
-使用 HTTPS 或 localhost 打开页面。浏览器支持安装时，进入 **Settings → Install Course Canary**，或使用浏览器菜单。iPhone 和 iPad 可在 Safari 选择“分享 → 添加到主屏幕”。第一次联网打开后，等待页面资源缓存完成，再断网刷新。查看和编辑本地记录无需联网，外部课程网站和提交页面仍需要网络。
+Open the app over HTTPS or on localhost. If your browser supports installation, use **Settings → Install Course Canary** or the browser menu. On iPhone or iPad, open Safari and select **Share → Add to Home Screen**.
 
-**数据位置与隐私**　课程、备注和提醒设置保存在当前浏览器的 IndexedDB。在线演示和本机应用使用各自的数据库，设备之间不会自动同步。清除站点数据、关闭隐私窗口或更换浏览器可能导致记录无法恢复。公开演示与该账号的其他 GitHub Pages 项目共享网站来源，建议只用示例资料。请勿把私密订阅链接、学校凭据、真实成绩或学生资料提交到仓库。
+On your first visit, stay online while the browser caches the app’s files. Then disconnect and refresh. You can view and edit local records offline. External course websites and submission pages still require an internet connection.
 
-## 开发与发布
+### Storage and privacy
 
-### 项目结构
+Course Canary stores courses, notes, and reminder settings in your browser’s IndexedDB. The live demo and local app have separate databases. Records don’t sync across devices. Clearing site data, closing a private window, or switching browsers can leave you without access to your records.
 
-| 模块 | 代码与职责 |
+The public demo shares a browser origin with other GitHub Pages projects under the same account. Use sample data there. Never commit private calendar subscription links, school credentials, real grades, or student information to this repository.
+
+## Development and deployment
+
+### Project structure
+
+| Area | Files and responsibilities |
 | --- | --- |
-| 页面与交互 | [app/page.tsx](app/page.tsx) 管理导航、弹窗和保存流程。[组件目录](components) 包含首页、课程、日历、导入审核和任务编辑。 |
-| 演示 | [lib/demo.ts](lib/demo.ts) 按设备时间生成示例和改期记录。[DemoGuide](components/DemoGuide.tsx) 将导览按钮连接到实际任务。 |
-| 时间与提醒 | [lib/time.ts](lib/time.ts) 使用 Luxon 处理本地日期、时区、倒计时和提醒。[lib/fields.ts](lib/fields.ts) 校验时间和链接。 |
-| 导入与去重 | [lib/imports.ts](lib/imports.ts) 使用 ical.js 读取日历，使用 chrono-node 和规则解析英文公告，保留来源和原始时间。 |
-| 数据与并发 | [lib/types.ts](lib/types.ts) 定义数据模型。[lib/storage.ts](lib/storage.ts) 通过 IndexedDB 事务保存，阻止旧标签页覆盖新修改。详见[数据库结构与模块 API](docs/data.md)。 |
-| 外观与离线 | Next.js、React、TypeScript、Tailwind CSS 与 CSS Modules 构建页面。[manifest](app/manifest.ts) 和 [Service Worker](public/sw.js) 负责安装与离线资源。 |
+| Navigation and editing | [app/page.tsx](app/page.tsx) handles navigation, dialogs, and saves. The [components directory](components) contains the dashboard, courses, calendar, import review, and task editor. |
+| Demo | [lib/demo.ts](lib/demo.ts) uses the device clock to generate sample tasks and deadline changes. [DemoGuide](components/DemoGuide.tsx) opens the relevant tasks and views from the tour. |
+| Time and reminders | [lib/time.ts](lib/time.ts) uses Luxon for local dates, time zones, countdowns, and reminders. [lib/fields.ts](lib/fields.ts) validates times and links. |
+| Imports and duplicates | [lib/imports.ts](lib/imports.ts) reads calendars with ical.js, parses English announcements with chrono-node and custom rules, and preserves sources and original times. |
+| Storage and concurrent edits | [lib/types.ts](lib/types.ts) defines the data model. [lib/storage.ts](lib/storage.ts) uses IndexedDB transactions to prevent a stale tab from overwriting newer edits. See the [database schema and module API](docs/data.md) (in Chinese). |
+| Interface and offline access | The app uses Next.js, React, TypeScript, Tailwind CSS, and CSS Modules. The [manifest](app/manifest.ts) and [service worker](public/sw.js) support installation and offline access. |
 
-### 测试
+### Run the tests
 
 ```sh
 npm run lint
@@ -139,9 +147,9 @@ npx playwright install --with-deps chromium
 npm run test:e2e
 ```
 
-[单元与应用测试](tests) 覆盖时区、夏令时、改期、去重、跨平台合并、完成状态、离线刷新及多标签页写入冲突。Playwright 会自动启动生产服务器。Linux 上已有兼容 Chromium 时，可设置 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium` 跳过浏览器下载。
+The [unit and end-to-end tests](tests) cover time zones, daylight saving time, rescheduling, duplicate detection, merging across platforms, completion status, offline reloads, and conflicting writes from multiple tabs. Playwright starts the production server automatically. If you already have a compatible Chromium installation on Linux, skip the browser download and set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium` when running the tests.
 
-### 复现 GitHub Pages 演示
+### Reproduce the GitHub Pages demo
 
 ```sh
 npm run build:demo
@@ -149,21 +157,21 @@ npm run test:demo
 python3 -m http.server 3111 --bind 127.0.0.1 --directory out
 ```
 
-静态文件输出到 `out/CourseConary/`。测试和上述手动预览需要 Python 3，测试会自行启动并关闭临时服务器。最后一行执行后打开 [http://127.0.0.1:3111/CourseConary/](http://127.0.0.1:3111/CourseConary/)，注意仓库名称的拼写与大小写。切回 Next.js 生产服务器前重新运行 `npm run build`。
+The static build goes into `out/CourseConary/`. The demo tests and manual preview both require Python 3. The tests start and stop their own temporary server. After running the last command, open [http://127.0.0.1:3111/CourseConary/](http://127.0.0.1:3111/CourseConary/). The spelling and capitalization of `CourseConary` must match the repository name. Run `npm run build` again before switching back to the Next.js production server.
 
-[Checks](https://github.com/ericxmlin/CourseConary/actions/workflows/checks.yml) 在推送和拉取请求上执行常规检查。[Online demo](https://github.com/ericxmlin/CourseConary/actions/workflows/pages.yml) 在 `main` 上的应用更新后构建并测试静态站点，部署到 GitHub Pages，再对公开地址运行[桌面和手机浏览器测试](demo-tests/pages.spec.ts)。只修改 Markdown 或 `docs/` 不会重新部署。工作流也可通过 **Run workflow** 手动触发。
+The [Checks](https://github.com/ericxmlin/CourseConary/actions/workflows/checks.yml) workflow runs on pushes and pull requests. When application changes land on `main`, [Online demo](https://github.com/ericxmlin/CourseConary/actions/workflows/pages.yml) builds and tests the static site, deploys it to GitHub Pages, then runs [desktop and mobile browser tests](demo-tests/pages.spec.ts) against the public URL. Changes limited to Markdown or `docs/` don’t trigger a deployment. You can also select **Run workflow** to deploy manually.
 
-### 吉祥物与界面状态
+### The canary in each view
 
-六个造型来自同一张角色参考图。[Mascot 组件](components/Mascot.tsx) 根据当前活动选择透明 PNG。在开发模式打开 [本地造型预览](http://localhost:3000/studio) 可以检查全部造型，生产版不提供该画廊。
+The [Mascot component](components/Mascot.tsx) selects a transparent PNG for the current activity. All six poses show the same canary. Open the [local mascot gallery](http://localhost:3000/studio) in development to compare them. The gallery is unavailable in production.
 
-| <img alt="蓝色耳机" src="public/mascots/focus.png" width="95"> | <img alt="金色怀表" src="public/mascots/reminder.png" width="95"> | <img alt="薄荷绿背包" src="public/mascots/campus.png" width="95"> | <img alt="眼镜与铅笔" src="public/mascots/help.png" width="95"> | <img alt="珊瑚色围巾" src="public/mascots/celebration.png" width="95"> | <img alt="日历挎包" src="public/mascots/planner.png" width="95"> |
+| <img alt="Canary with blue headphones" src="public/mascots/focus.png" width="95"> | <img alt="Canary holding a gold pocket watch" src="public/mascots/reminder.png" width="95"> | <img alt="Canary with a mint-green backpack" src="public/mascots/campus.png" width="95"> | <img alt="Canary with glasses and a pencil" src="public/mascots/help.png" width="95"> | <img alt="Canary wearing a coral scarf" src="public/mascots/celebration.png" width="95"> | <img alt="Canary with a calendar bag" src="public/mascots/planner.png" width="95"> |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| 专注学习，开发预览 | 到期与改期提醒 | 欢迎与课程设置 | 导入审核 | 完成今日任务 | 首页与日历 |
+| Focus sessions (development preview only) | Deadlines and schedule changes | Welcome and course setup | Import review | Finishing today’s last task | Today and Calendar |
 
-## 当前边界与路线图
+## Limitations and roadmap
 
-- **数据来源**　日历文件和粘贴的公告都是快照。老师改期后需要重新导入或手动修改。没有连接 Canvas、Gradescope 或学校账号。
-- **解析范围**　单个日历文件最大 5 MiB。重复事件只导入明确列出的日期，不展开整套重复规则。再次导入不会自动删除旧任务。英文公告有歧义时需要对照原文校正。
-- **设备与通知**　目前提供响应式网页和 PWA，支持深浅主题。尚未提供跨设备同步、独立原生安装包或关闭页面后的提醒。
-- **后续计划**　优先验证学校授权的数据更新渠道，再推进账号同步和后台通知。教学大纲分析、成绩测算及 AI 学习计划仍在后续阶段。
+- **Data sources** — Calendar files and pasted announcements are snapshots. If an instructor changes a deadline, import the updated file or edit the task manually. Course Canary has no live connection to Canvas, Gradescope, or school accounts.
+- **Import limits** — Each calendar file can be up to 5 MiB. For recurring events, the app imports explicitly listed dates only. It doesn’t expand recurrence rules or automatically delete old tasks on reimport. Check ambiguous details in English announcements against the original text.
+- **Devices and notifications** — The responsive web app works as an installable PWA with light and dark themes. Cross-device sync, native apps, and notifications while the page is closed are unavailable.
+- **Next steps** — The first priority is to verify school-approved ways to refresh course data. Account sync and background notifications come next. Syllabus analysis, grade calculations, and AI study planning are planned for later releases.
